@@ -137,3 +137,19 @@ describe('room API', () => {
     expect(res.json().error).toContain('trimDb');
   });
 });
+
+describe('env admin password', () => {
+  it('creates the owner from ADMIN_PASSWORD and resets it when the env value changes', async () => {
+    const { ensureEnvAdmin } = await import('../src/seed.js');
+    const { verifyPassword } = await import('../src/auth/passwords.js');
+    const s = new Store(':memory:');
+    expect(await ensureEnvAdmin(s, {})).toBeNull();
+    expect(await ensureEnvAdmin(s, { ADMIN_PASSWORD: 'first-pass-1' })).toBe('admin');
+    expect(s.getUserByName('admin')!.role).toBe('owner');
+    await ensureEnvAdmin(s, { ADMIN_PASSWORD: 'second-pass-2' });
+    expect(await verifyPassword(s.getUserByName('admin')!.passwordHash, 'second-pass-2')).toBe(true);
+    expect(s.countUsers()).toBe(1);
+    await expect(ensureEnvAdmin(s, { ADMIN_PASSWORD: 'short' })).rejects.toThrow();
+    s.close();
+  });
+});

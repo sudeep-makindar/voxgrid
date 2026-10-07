@@ -1,4 +1,4 @@
-import { generateReadablePassword, hashPassword } from './auth/passwords.js';
+import { generateReadablePassword, hashPassword, verifyPassword } from './auth/passwords.js';
 import type { Store } from './db.js';
 
 export interface SeededRoom {
@@ -17,4 +17,26 @@ export async function seedDefaultRooms(store: Store, count = 4): Promise<SeededR
   }
   store.setKv('seeded', true);
   return out;
+}
+
+/**
+ * Optional fixed admin login from the environment (ADMIN_USERNAME / ADMIN_PASSWORD).
+ * Creates the owner account if missing, or resets its password when the env value changed.
+ * Returns the username when applied.
+ */
+export async function ensureEnvAdmin(store: Store, env: NodeJS.ProcessEnv = process.env): Promise<string | null> {
+  const password = env.ADMIN_PASSWORD;
+  if (!password) return null;
+  if (password.length < 8) throw new Error('ADMIN_PASSWORD must be at least 8 characters');
+  const username = (env.ADMIN_USERNAME || 'admin').trim();
+  const existing = store.getUserByName(username);
+  if (!existing) {
+    store.createUser(username, await hashPassword(password), 'owner', null);
+    store.audit('env', 'user.create', username, { source: 'ADMIN_PASSWORD' });
+  } else if (!(await verifyPassword(existing.passwordHash, password))) {
+    store.updateUser(existing.id, { passwordHash: await hashPassword(password), role: 'owner', allowedRoomIds: null });
+    store.revokeUserRefreshTokens(existing.id);
+    store.audit('env', 'user.password_changed', username, { source: 'ADMIN_PASSWORD' });
+  }
+  return username;
 }

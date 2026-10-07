@@ -11,7 +11,7 @@ import { Scheduler } from './scheduler.js';
 import { buildApp } from './app.js';
 import { lanIPv4s } from './net.js';
 import { printBanner } from './banner.js';
-import { seedDefaultRooms } from './seed.js';
+import { ensureEnvAdmin, seedDefaultRooms } from './seed.js';
 import type { AppContext } from './context.js';
 
 async function main(): Promise<void> {
@@ -55,6 +55,9 @@ async function main(): Promise<void> {
 
   const ctx: AppContext = { config, store, tokens, lockout: new Lockout(), hub, log, network };
   const scheduler = new Scheduler(store, hub, log);
+
+  const envAdmin = await ensureEnvAdmin(store);
+  if (envAdmin) log.info({ username: envAdmin }, 'admin login set from ADMIN_PASSWORD');
 
   let seeded = null;
   if (!store.getKv('seeded') && store.listRooms().length === 0) seeded = await seedDefaultRooms(store);

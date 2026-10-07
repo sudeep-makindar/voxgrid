@@ -117,6 +117,32 @@ npm start        # now also serves https://<lan-ip>:8443/admin
 
 Room pages keep working over plain HTTP.
 
+### Fixed admin password (no setup screen)
+
+Set the admin login in an environment variable and VOXGRID creates the owner account from it at startup (no first-launch screen, no external sign-in):
+
+```powershell
+# .env in the project folder (copy .env.example)
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=pick-a-long-password-here
+```
+
+- The password is stored as an argon2 hash. Change the value and restart to rotate it; existing admin sessions are signed out.
+- Brute-force protection still applies: rate limiting plus a lockout after 5 wrong attempts (1 min, doubling up to 15 min).
+- Room passwords are separate and are still managed in the console.
+
+### Hosting it somewhere other than the admin laptop
+
+**Vercel (and Netlify, Cloudflare Pages) can't run VOXGRID.** Their serverless functions can't hold the long-lived WebSocket connections that every room uses, and they have no persistent disk for the SQLite database. Use one of these instead:
+
+| Option | Notes |
+| --- | --- |
+| **The admin laptop on the LAN** (recommended) | Lowest latency, works without internet. This is what the quick start does. |
+| **Render / Railway / Fly.io** | Deploy the included `Dockerfile`, attach a persistent volume at `/app/data`, and set `ADMIN_PASSWORD` in the service's environment variables. HTTPS is provided by the platform. |
+| **Any VPS** | `docker build -t voxgrid . && docker run -p 8080:8080 -v voxgrid-data:/app/data -e ADMIN_PASSWORD=… voxgrid`, behind a TLS reverse proxy (Caddy or nginx). |
+
+Hosted on the internet, room laptops and the console connect from different networks, so set `ICE_SERVERS` with a TURN server (see [NETWORK.md](docs/NETWORK.md#6-using-it-over-the-internet-optional)). Otherwise audio uses the WebSocket fallback, which works but adds latency.
+
 ---
 
 ## Default URLs and where the passwords are
@@ -136,7 +162,7 @@ Room pages keep working over plain HTTP.
 - On **first start**, VOXGRID creates Room 1–4 and prints their passwords **once** in the terminal banner.
 - `npm run seed` resets the rooms to Room 1–4 and prints new passwords (stop the server first or restart it after).
 - Passwords are stored only as argon2 hashes, so they can't be shown again. If you lose one, open **Rooms** (+ icon) → expand the room → **Rotate**, and the new password is shown once. **Magic link / QR** is usually faster than typing anyway.
-- There is **no default admin password**. You create it on first launch.
+- There is **no default admin password**. You create it on first launch, or set `ADMIN_PASSWORD` (see above).
 
 ---
 
@@ -325,6 +351,8 @@ Copy `.env.example` to `.env` to change anything:
 | `DATA_DIR` | `./data` | SQLite DB, uploads, recordings, JWT secret |
 | `JWT_SECRET` | random, persisted | Override the signing secret |
 | `ICE_SERVERS` | none | JSON array of STUN/TURN servers for internet use |
+| `ADMIN_USERNAME` | `admin` | Username for the env-defined owner account |
+| `ADMIN_PASSWORD` | none | Fixed owner password (min 8 chars); skips the setup screen |
 | `LOG_LEVEL` | `info` | pino log level |
 
 | Script | What it does |
