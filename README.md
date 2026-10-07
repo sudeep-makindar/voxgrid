@@ -131,17 +131,9 @@ ADMIN_PASSWORD=pick-a-long-password-here
 - Brute-force protection still applies: rate limiting plus a lockout after 5 wrong attempts (1 min, doubling up to 15 min).
 - Room passwords are separate and are still managed in the console.
 
-### Hosting it somewhere other than the admin laptop
+### Local only, by design
 
-**Vercel (and Netlify, Cloudflare Pages) can't run VOXGRID.** Their serverless functions can't hold the long-lived WebSocket connections that every room uses, and they have no persistent disk for the SQLite database. Use one of these instead:
-
-| Option | Notes |
-| --- | --- |
-| **The admin laptop on the LAN** (recommended) | Lowest latency, works without internet. This is what the quick start does. |
-| **Render / Railway / Fly.io** | Deploy the included `Dockerfile`, attach a persistent volume at `/app/data`, and set `ADMIN_PASSWORD` in the service's environment variables. HTTPS is provided by the platform. |
-| **Any VPS** | `docker build -t voxgrid . && docker run -p 8080:8080 -v voxgrid-data:/app/data -e ADMIN_PASSWORD=… voxgrid`, behind a TLS reverse proxy (Caddy or nginx). |
-
-Hosted on the internet, room laptops and the console connect from different networks, so set `ICE_SERVERS` with a TURN server (see [NETWORK.md](docs/NETWORK.md#6-using-it-over-the-internet-optional)). Otherwise audio uses the WebSocket fallback, which works but adds latency.
+VOXGRID runs **only on the admin laptop over your local network**. That's the lowest-latency setup: audio goes peer-to-peer from the admin laptop to each room over the LAN, with no cloud hop and no internet needed. Hosting it on Vercel or any cloud server would add delay and isn't supported.
 
 ---
 
@@ -315,7 +307,7 @@ The transport sits behind the `AudioTransport` interface (`web/src/transport/typ
 
 ## Synchronisation: what to expect
 
-- **Latency:** on a wired or good Wi-Fi LAN, voice reaches the rooms in about **60–120 ms**. That's roughly Opus framing (~27 ms), network (1–10 ms), the receiver jitter buffer (default 40 ms, adjustable) and audio output buffering (10–40 ms, depends on the laptop and OS). The console shows a per-room estimate. It's derived from measured RTT, the reported jitter-buffer delay and the codec overhead, but it doesn't include each laptop's sound-card buffer.
+- **Latency:** on a wired or good Wi-Fi LAN, voice reaches the rooms in about **60–120 ms**. That's roughly Opus framing (~27 ms), network (1–10 ms), the receiver jitter buffer (default 20 ms, adjustable) and audio output buffering (10–40 ms, depends on the laptop and OS). The console shows a per-room estimate. It's derived from measured RTT, the reported jitter-buffer delay and the codec overhead, but it doesn't include each laptop's sound-card buffer.
 - **Room-to-room alignment:** rooms typically play **within a few tens of milliseconds** of each other. That's fine for separate rooms, because you never hear two of them at once. In a hallway where two rooms overlap, use **delay compensation** and the **calibration helper** (Settings → Delay calibration helper) to line them up by ear. Expect ±10–20 ms after tuning, not sample-accurate sync.
 - **Clocks:** every client runs NTP-style ping/pong against the server, and the console also pings each room directly over the WebRTC data channel. That measures offset and RTT for display and diagnostics. WebRTC playout itself isn't time-stamped against a shared clock, which is why alignment is "tens of ms" rather than "single ms".
 - **WebSocket fallback** adds about 40–100 ms (TCP and a larger jitter buffer). It's meant for robustness, not tight sync.

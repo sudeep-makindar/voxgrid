@@ -64,6 +64,7 @@ function startServer(port: number, dataDir: string): Promise<ChildProcess> {
     const p = spawn(process.execPath, ['server/dist/index.js'], {
       env: {
         ...process.env,
+        ADMIN_PASSWORD: '',
         PORT: String(port),
         HTTPS_PORT: String(port + 1),
         DATA_DIR: dataDir,

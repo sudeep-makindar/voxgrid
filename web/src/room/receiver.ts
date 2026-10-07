@@ -85,7 +85,7 @@ export class RoomReceiver {
     volume: storage.get<number>(VOL_KEY, 1),
     volumeLocked: false,
     sinkLocked: false,
-    latencyMs: 40,
+    latencyMs: 20,
     transport: 'none',
     level: 0,
     playoutMs: null,

@@ -23,6 +23,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}/healthz`,
     reuseExistingServer: false,
     timeout: 30_000,
-    env: { PORT: String(PORT), HTTPS_PORT: String(PORT + 1), DATA_DIR, NODE_ENV: 'production', LOG_LEVEL: 'warn' },
+    env: { ADMIN_PASSWORD: '', PORT: String(PORT), HTTPS_PORT: String(PORT + 1), DATA_DIR, NODE_ENV: 'production', LOG_LEVEL: 'warn' },
   },
 });

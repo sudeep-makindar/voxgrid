@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS rooms (
   room_volume REAL NOT NULL DEFAULT 1,
   volume_locked INTEGER NOT NULL DEFAULT 0,
   sink_locked INTEGER NOT NULL DEFAULT 0,
-  latency_ms REAL NOT NULL DEFAULT 40,
+  latency_ms REAL NOT NULL DEFAULT 20,
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS room_groups (
