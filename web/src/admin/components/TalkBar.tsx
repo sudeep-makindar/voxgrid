@@ -123,7 +123,8 @@ export function TalkBar({ compact = false }: { compact?: boolean }) {
         aria-pressed={talk !== 'off'}
         aria-label={latch ? 'Talk (latched) — click to stop' : 'Push to talk — hold (or hold Space)'}
         className={cx(
-          'relative flex min-h-[64px] flex-1 basis-56 items-center justify-center gap-3 overflow-hidden border-2 px-5 transition-colors select-none touch-none',
+          'relative flex items-center justify-center gap-3 overflow-hidden border-2 px-5 transition-colors select-none touch-none',
+          compact ? 'min-h-[96px]' : 'min-h-[64px] flex-1 basis-56',
           live
             ? 'border-onair bg-onair/25 text-white'
             : talk === 'chime'
@@ -180,7 +181,11 @@ export function TalkBar({ compact = false }: { compact?: boolean }) {
         active={override}
         onFire={() => consoleCtl.emergency(true)}
         onRelease={() => consoleCtl.emergency(false)}
-        className={cx('vx-btn vx-danger !min-h-[64px] basis-40 !text-xs', override && 'vx-on vx-onair-badge')}
+        className={cx(
+          'vx-btn vx-danger !text-xs',
+          compact ? '!min-h-[52px]' : '!min-h-[64px] basis-40',
+          override && 'vx-on vx-onair-badge',
+        )}
       >
         <Icon name="alert" size={18} />
         <span className="text-left leading-tight">

@@ -27,6 +27,8 @@ export class VoxSocket {
   private pingId = 0;
   private stopped = false;
   private authed = false;
+  /** true while an open() is awaiting credentials, so kicks don't start a second socket */
+  private opening = false;
   readonly clock = new ClockSync();
   status: SocketStatus = 'idle';
   lastMessageAt = 0;
@@ -105,7 +107,7 @@ export class VoxSocket {
   }
 
   private kick = (): void => {
-    if (this.stopped) return;
+    if (this.stopped || this.opening) return;
     if (!this.ws || this.ws.readyState === WebSocket.CLOSED) {
       clearTimeout(this.retryTimer);
       this.attempt = 0;
@@ -121,7 +123,14 @@ export class VoxSocket {
     if (this.stopped) return;
     clearTimeout(this.retryTimer);
     this.setStatus(this.attempt === 0 ? 'connecting' : 'reconnecting');
-    const authMsg = await this.opts.auth();
+    this.opening = true;
+    let authMsg: ClientMessage | null;
+    try {
+      authMsg = await this.opts.auth();
+    } finally {
+      this.opening = false;
+    }
+    if (this.stopped) return;
     if (!authMsg) {
       this.setStatus('stopped');
       return;
