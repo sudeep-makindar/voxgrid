@@ -61,6 +61,8 @@ export const RoomCommandSchema = z.discriminatedUnion('k', [
     volume: z.number().min(0).max(1).optional(),
   }),
   z.object({ k: z.literal('stopLocal') }),
+  /** emergency override: room output forced to 100 % while on */
+  z.object({ k: z.literal('emergency'), on: z.boolean() }),
 ]);
 export type RoomCommand = z.infer<typeof RoomCommandSchema>;
 

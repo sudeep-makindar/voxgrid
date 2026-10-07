@@ -225,7 +225,11 @@ class ConsoleController {
     try {
       switch (what) {
         case 'rooms': {
-          const rooms = await api<Room[]>('/api/rooms');
+          // keep in-flight local edits so a refetch doesn't make a dragged slider jump back
+          const rooms = (await api<Room[]>('/api/rooms')).map((r) => ({
+            ...r,
+            ...this.pendingRoomPatches.get(r.id)?.patch,
+          }));
           const ids = new Set(rooms.map((r) => r.id));
           set({ rooms, selection: S().selection.filter((id) => ids.has(id)) });
           this.syncRooms();
@@ -248,7 +252,7 @@ class ConsoleController {
           set({ countdown: await api<Countdown>('/api/countdown') });
           break;
         case 'settings': {
-          const settings = await api<Settings>('/api/settings');
+          const settings = { ...(await api<Settings>('/api/settings')), ...this.pendingSettings };
           set({ settings });
           this.engine?.applySettings(settings);
           this.applyTheme(settings);
@@ -490,15 +494,31 @@ class ConsoleController {
   // ───────────────────────────── rooms ─────────────────────────────
 
   /** Optimistic room update (live controls must feel instant). */
-  async patchRoom(id: number, patch: RoomPatch): Promise<void> {
+  private pendingRoomPatches = new Map<number, { patch: RoomPatch; timer: number }>();
+
+  /**
+   * Optimistic room update: audio changes apply instantly, the network write is debounced so
+   * dragging a slider doesn't send one request per pixel.
+   */
+  patchRoom(id: number, patch: RoomPatch): Promise<void> {
     set({ rooms: S().rooms.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
     this.syncRooms();
-    try {
-      await api(`/api/rooms/${id}`, { method: 'PATCH', body: patch });
-    } catch (err) {
-      toast((err as Error).message, 'error');
-      void this.refetch('rooms');
-    }
+    const prev = this.pendingRoomPatches.get(id);
+    clearTimeout(prev?.timer);
+    const merged = { ...prev?.patch, ...patch };
+    return new Promise((resolve) => {
+      const timer = window.setTimeout(async () => {
+        this.pendingRoomPatches.delete(id);
+        try {
+          await api(`/api/rooms/${id}`, { method: 'PATCH', body: merged });
+        } catch (err) {
+          toast((err as Error).message, 'error');
+          void this.refetch('rooms');
+        }
+        resolve();
+      }, 150);
+      this.pendingRoomPatches.set(id, { patch: merged, timer });
+    });
   }
 
   roomCommand(roomIds: number[], cmd: RoomCommand): void {
@@ -594,6 +614,10 @@ class ConsoleController {
       return;
     }
     this.engine.setOverride(on);
+    this.roomCommand(
+      S().rooms.map((r) => r.id),
+      { k: 'emergency', on },
+    );
     if (on) {
       this.socket?.send({
         t: 'console.onAir',
@@ -670,17 +694,29 @@ class ConsoleController {
     set({ monitor: on });
   }
 
-  async updateSettings(p: Partial<Settings>): Promise<void> {
+  private pendingSettings: Partial<Settings> = {};
+  private settingsTimer: number | undefined;
+
+  updateSettings(p: Partial<Settings>): Promise<void> {
     const settings = { ...S().settings, ...p };
     set({ settings });
     this.engine?.applySettings(settings);
     this.applyTheme(settings);
-    if (S().user?.role !== 'owner') return;
-    try {
-      await api('/api/settings', { method: 'PUT', body: p });
-    } catch (err) {
-      toast((err as Error).message, 'error');
-    }
+    if (S().user?.role !== 'owner') return Promise.resolve();
+    this.pendingSettings = { ...this.pendingSettings, ...p };
+    clearTimeout(this.settingsTimer);
+    return new Promise((resolve) => {
+      this.settingsTimer = window.setTimeout(async () => {
+        const body = this.pendingSettings;
+        this.pendingSettings = {};
+        try {
+          await api('/api/settings', { method: 'PUT', body });
+        } catch (err) {
+          toast((err as Error).message, 'error');
+        }
+        resolve();
+      }, 200);
+    });
   }
 
   // ───────────────────────────── on-air + recording ─────────────────────────────

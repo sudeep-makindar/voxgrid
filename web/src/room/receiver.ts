@@ -129,6 +129,8 @@ export class RoomReceiver {
     this.socket.on('room.updated', (m) => this.update({ room: m.room }));
     this.socket.on('consoles', (m) => {
       this.update({ consoles: m.consoles });
+      // safety: never stay at forced full volume once no console is on air
+      if (!m.consoles.some((c) => c.onAir)) this.setEmergency(false);
       // drop peers of consoles that went away
       const live = new Set(m.consoles.map((c) => c.consoleId));
       for (const id of this.peers.keys()) if (!live.has(id)) this.closePeer(id);
@@ -259,8 +261,17 @@ export class RoomReceiver {
     this.applyVolume();
   }
 
+  private emergency = false;
+
   private applyVolume(): void {
-    if (this.out && this.ctx) this.out.gain.setTargetAtTime(this.snap.volume, this.ctx.currentTime, 0.03);
+    if (this.out && this.ctx)
+      this.out.gain.setTargetAtTime(this.emergency ? 1 : this.snap.volume, this.ctx.currentTime, 0.03);
+  }
+
+  private setEmergency(on: boolean): void {
+    if (this.emergency === on) return;
+    this.emergency = on;
+    this.applyVolume();
   }
 
   async listSinks(): Promise<MediaDeviceInfo[]> {
@@ -478,6 +489,9 @@ export class RoomReceiver {
         break;
       case 'sound':
         void this.playSound(cmd.source, cmd.volume ?? 1);
+        break;
+      case 'emergency':
+        this.setEmergency(cmd.on);
         break;
       case 'stopLocal':
         speechSynthesis?.cancel();

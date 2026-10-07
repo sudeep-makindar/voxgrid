@@ -24,11 +24,13 @@ export function useRoomInfo(room: Room) {
   const rstats = useConsole((s) => s.roomStats[room.id]?.stats);
   const anySolo = useConsole((s) => s.rooms.some((r) => r.solo && s.selection.includes(r.id)));
   const audible = selected && !room.muted && (!anySolo || room.solo);
+  // one-way estimate: network (RTT/2) + receiver jitter buffer + Opus framing/lookahead (~27 ms) + delay compensation
+  const CODEC_MS = 27;
   const latency =
     link?.rttMs != null
-      ? link.rttMs / 2 + (rstats?.playoutMs ?? 0) + room.delayMs
+      ? link.rttMs / 2 + (rstats?.playoutMs ?? 0) + CODEC_MS + room.delayMs
       : rstats?.playoutMs != null
-        ? rstats.playoutMs + room.delayMs
+        ? rstats.playoutMs + CODEC_MS + room.delayMs
         : null;
   const loss =
     link?.fractionLost != null
@@ -271,6 +273,7 @@ export function OrbitalView() {
 
 const GridCard = memo(function GridCard({ room, index }: { room: Room; index: number }) {
   const info = useRoomInfo(room);
+  const groups = useConsole(useShallow((s) => s.groups.filter((g) => room.groupIds.includes(g.id))));
   const active = info.audible && info.status !== 'offline';
   return (
     <motion.div
@@ -318,6 +321,19 @@ const GridCard = memo(function GridCard({ room, index }: { room: Room; index: nu
             role="presentation"
           />
         </button>
+        {groups.length > 0 && (
+          <div className="flex flex-wrap gap-1 px-3 pt-1.5">
+            {groups.map((g) => (
+              <span
+                key={g.id}
+                className="vx-mono border px-1 text-[9px] tracking-wider uppercase"
+                style={{ borderColor: `${g.color}66`, color: g.color }}
+              >
+                {g.name}
+              </span>
+            ))}
+          </div>
+        )}
         <div className="px-3 pt-2">
           <LevelMeter get={() => meters.get(`rx:${room.id}`)} className="h-1.5 w-full" segments={20} />
         </div>

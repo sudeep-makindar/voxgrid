@@ -105,6 +105,32 @@ function useShortcuts() {
   }, []);
 }
 
+/** Keep the admin laptop's screen (and therefore the broadcast) from sleeping. */
+function useAdminWakeLock() {
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = async () => {
+      if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || lock) return;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        if (cancelled) void lock.release();
+        lock.addEventListener('release', () => (lock = null));
+      } catch {
+        /* denied / unsupported */
+      }
+    };
+    void acquire();
+    const onVis = () => void acquire();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVis);
+      void lock?.release().catch(() => {});
+    };
+  }, []);
+}
+
 function useIsNarrow(): boolean {
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 1023px)').matches);
   useEffect(() => {
@@ -118,6 +144,7 @@ function useIsNarrow(): boolean {
 
 export function Dashboard() {
   useShortcuts();
+  useAdminWakeLock();
   const view = useConsole((s) => s.settings.view);
   const onAir = useConsole((s) => s.talk === 'live' || s.overrideActive);
   const remoteMode = useConsole((s) => s.remoteMode);
