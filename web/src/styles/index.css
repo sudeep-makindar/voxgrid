@@ -1,0 +1,551 @@
+@import 'tailwindcss';
+
+/* ───────────────────────────── tokens ───────────────────────────── */
+:root {
+  --bg: #05060a;
+  --bg-2: #090c14;
+  --panel: rgba(10, 14, 26, 0.72);
+  --panel-solid: #0b0f1b;
+  --line: rgba(130, 200, 255, 0.13);
+  --line-strong: rgba(130, 200, 255, 0.28);
+  --text: #dff6ff;
+  --muted: #7d91ab;
+  --faint: #44546b;
+  --cyan: #22e5ff;
+  --magenta: #ff2bd6;
+  --violet: #8b5cf6;
+  --amber: #ffb020;
+  --red: #ff3b5c;
+  --green: #2bff88;
+  --accent: #22e5ff;
+  --onair: #ff2b6a;
+  --grid: rgba(34, 229, 255, 0.05);
+  --glow: 0 0 18px color-mix(in oklab, var(--accent) 45%, transparent);
+  --font-display: 'Orbitron', 'Rajdhani', system-ui, sans-serif;
+  --font-ui: 'Rajdhani', 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-body: 'Inter Variable', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+/* high-contrast light theme */
+:root[data-theme='contrast'] {
+  --bg: #eef1f6;
+  --bg-2: #e2e7ef;
+  --panel: rgba(255, 255, 255, 0.92);
+  --panel-solid: #ffffff;
+  --line: rgba(10, 20, 40, 0.22);
+  --line-strong: rgba(10, 20, 40, 0.5);
+  --text: #05070c;
+  --muted: #2e3b50;
+  --faint: #66748a;
+  --cyan: #006b82;
+  --magenta: #a1007f;
+  --violet: #5321c9;
+  --amber: #8a5300;
+  --red: #c4002a;
+  --green: #00703a;
+  --onair: #c4002a;
+  --grid: rgba(10, 20, 40, 0.06);
+  --glow: none;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg-2);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-cyan: var(--cyan);
+  --color-magenta: var(--magenta);
+  --color-violet: var(--violet);
+  --color-amber: var(--amber);
+  --color-red: var(--red);
+  --color-green: var(--green);
+  --color-accent: var(--accent);
+  --color-onair: var(--onair);
+  --font-display: var(--font-display);
+  --font-ui: var(--font-ui);
+  --font-mono: var(--font-mono);
+  --font-body: var(--font-body);
+}
+
+/* ───────────────────────────── base ───────────────────────────── */
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+}
+::selection {
+  background: color-mix(in oklab, var(--accent) 40%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* ───────────────────────────── backdrop: grid, scanlines, grain ───────────────────────────── */
+.vx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      1200px 700px at 50% 45%,
+      color-mix(in oklab, var(--accent) 7%, transparent),
+      transparent 65%
+    ),
+    radial-gradient(
+      900px 600px at 85% 110%,
+      color-mix(in oklab, var(--magenta) 7%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+}
+.vx-grid {
+  position: absolute;
+  inset: -80px;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 40%, transparent 100%);
+  transform: translate3d(var(--px, 0), var(--py, 0), 0);
+  animation: vx-drift 60s linear infinite;
+}
+@keyframes vx-drift {
+  to {
+    background-position:
+      0 48px,
+      48px 0;
+  }
+}
+.vx-scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+}
+.vx-grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 61;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: vx-grain 1.2s steps(6) infinite;
+}
+@keyframes vx-grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-3%, 2%);
+  }
+  40% {
+    transform: translate(2%, -3%);
+  }
+  60% {
+    transform: translate(-2%, -1%);
+  }
+  80% {
+    transform: translate(3%, 3%);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+:root[data-theme='contrast'] .vx-scanlines,
+:root[data-theme='contrast'] .vx-grain {
+  display: none;
+}
+
+/* ───────────────────────────── glass panels with chamfered corners ───────────────────────────── */
+@property --vx-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.vx-glass {
+  --c: 14px;
+  --edge: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--accent) 55%, transparent),
+    var(--line) 35%,
+    var(--line) 65%,
+    color-mix(in oklab, var(--magenta) 45%, transparent)
+  );
+  position: relative;
+  isolation: isolate;
+  background: var(--edge);
+  clip-path: polygon(
+    var(--c) 0,
+    100% 0,
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    0 100%,
+    0 var(--c)
+  );
+}
+.vx-glass::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--accent) 6%, transparent), transparent 60%),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--panel-solid) 96%, transparent),
+      color-mix(in oklab, var(--panel-solid) 92%, transparent)
+    );
+  backdrop-filter: blur(14px) saturate(1.2);
+  clip-path: polygon(
+    calc(var(--c) - 0.5px) 0,
+    100% 0,
+    100% calc(100% - var(--c) + 0.5px),
+    calc(100% - var(--c) + 0.5px) 100%,
+    0 100%,
+    0 calc(var(--c) - 0.5px)
+  );
+}
+.vx-glass.vx-live {
+  --edge: conic-gradient(from var(--vx-angle), var(--accent), var(--magenta), var(--violet), var(--accent));
+  animation: vx-spin 5s linear infinite;
+}
+.vx-glass.vx-onair {
+  --edge: conic-gradient(from var(--vx-angle), var(--onair), var(--magenta), #ff9a3c, var(--onair));
+  animation: vx-spin 2.4s linear infinite;
+}
+@keyframes vx-spin {
+  to {
+    --vx-angle: 360deg;
+  }
+}
+.vx-sm {
+  --c: 8px;
+}
+:root[data-theme='contrast'] .vx-glass {
+  --edge: var(--line-strong);
+}
+
+/* panel heading */
+.vx-label {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.vx-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+}
+.vx-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.vx-glow-text {
+  text-shadow:
+    0 0 12px color-mix(in oklab, var(--accent) 70%, transparent),
+    0 0 2px var(--accent);
+}
+:root[data-theme='contrast'] .vx-glow-text {
+  text-shadow: none;
+}
+
+/* ───────────────────────────── controls ───────────────────────────── */
+.vx-btn {
+  --c: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 34px;
+  padding: 0 0.9rem;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: color-mix(in oklab, var(--accent) 9%, transparent);
+  border: 1px solid color-mix(in oklab, var(--accent) 35%, var(--line));
+  clip-path: polygon(
+    var(--c) 0,
+    100% 0,
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    0 100%,
+    0 var(--c)
+  );
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.08s;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.vx-btn:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--accent) 20%, transparent);
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+}
+.vx-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.vx-btn:disabled {
+  opacity: 0.45;
+}
+.vx-btn.vx-ghost {
+  background: transparent;
+  border-color: var(--line);
+}
+.vx-btn.vx-danger {
+  --accent: var(--red);
+}
+.vx-btn.vx-warn {
+  --accent: var(--amber);
+}
+.vx-btn.vx-on {
+  background: color-mix(in oklab, var(--accent) 28%, transparent);
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+}
+.vx-icon-btn {
+  min-width: 34px;
+  padding: 0 0.5rem;
+}
+
+.vx-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 0.75rem;
+  background: color-mix(in oklab, var(--bg) 70%, transparent);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.vx-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
+}
+select.vx-input {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 50%,
+    calc(100% - 11px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 28px;
+}
+textarea.vx-input {
+  padding: 0.6rem 0.75rem;
+  min-height: 80px;
+  resize: vertical;
+}
+
+/* range slider */
+.vx-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+}
+.vx-range::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent) var(--fill, 50%), var(--line-strong) var(--fill, 50%));
+}
+.vx-range::-moz-range-track {
+  height: 4px;
+  background: var(--line-strong);
+}
+.vx-range::-moz-range-progress {
+  height: 4px;
+  background: var(--accent);
+}
+.vx-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 18px;
+  margin-top: -7px;
+  background: var(--text);
+  border: 2px solid var(--accent);
+  clip-path: polygon(50% 0, 100% 25%, 100% 100%, 0 100%, 0 25%);
+  box-shadow: var(--glow);
+}
+.vx-range::-moz-range-thumb {
+  width: 12px;
+  height: 16px;
+  background: var(--text);
+  border: 2px solid var(--accent);
+  border-radius: 2px;
+}
+
+/* toggle switch */
+.vx-switch {
+  position: relative;
+  width: 38px;
+  height: 20px;
+  flex: none;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in oklab, var(--bg) 60%, transparent);
+  transition: all 0.18s;
+}
+.vx-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  background: var(--muted);
+  transition: all 0.18s;
+}
+.vx-switch[aria-checked='true'] {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+}
+.vx-switch[aria-checked='true']::after {
+  left: 21px;
+  background: var(--accent);
+  box-shadow: var(--glow);
+}
+
+/* status dots */
+.vx-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--faint);
+}
+.vx-dot.on {
+  background: var(--green);
+  box-shadow: 0 0 10px var(--green);
+}
+.vx-dot.warn {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+.vx-dot.err {
+  background: var(--red);
+  box-shadow: 0 0 10px var(--red);
+}
+.vx-dot.live {
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  animation: vx-pulse 1.2s ease-in-out infinite;
+}
+@keyframes vx-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ON AIR badge */
+.vx-onair-badge {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #fff;
+  background: var(--onair);
+  box-shadow:
+    0 0 24px var(--onair),
+    0 0 60px color-mix(in oklab, var(--onair) 50%, transparent);
+  animation: vx-onair 1.1s ease-in-out infinite;
+}
+@keyframes vx-onair {
+  50% {
+    box-shadow:
+      0 0 8px var(--onair),
+      0 0 18px color-mix(in oklab, var(--onair) 40%, transparent);
+    filter: brightness(0.85);
+  }
+}
+
+/* orbital flow line */
+.vx-flow {
+  stroke-dasharray: 2 10;
+  animation: vx-flow 0.9s linear infinite;
+}
+@keyframes vx-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+.vx-ring {
+  animation: vx-ring 2.4s ease-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+@keyframes vx-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+.vx-scroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* ───────────────────────────── reduced motion ───────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .vx-grain {
+    display: none;
+  }
+}
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before {
+  animation: none !important;
+}
